@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Uzovski IPTV - Kanal Ekle</title>
+    <title>Uzovski IPTV - Remote Entry</title>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
     <style>
@@ -89,30 +89,51 @@
             text-align: center;
             display: none;
         }
+
+        .lang-switch {
+            text-align: right;
+            margin-bottom: 10px;
+            font-size: 12px;
+            opacity: 0.6;
+        }
+
+        .lang-link {
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        .lang-link.active {
+            color: var(--primary);
+            text-decoration: underline;
+        }
     </style>
 </head>
 
 <body>
     <div class="container">
+        <div class="lang-switch">
+            <span class="lang-link" id="lang-tr">TR</span>
+            <span class="lang-link" id="lang-en">EN</span>
+        </div>
         <h1>Uzovski IPTV</h1>
         <div id="form-content">
-            <p style="font-size: 12px; opacity: 0.4; text-align: center; margin-bottom: 5px;">Sürüm v1.2</p>
-            <p style="font-size: 14px; opacity: 0.6; text-align: center; margin-bottom: 20px;">
-                TV'deki eşleştirme kodunu girin ve playlist linkini yapıştırın.
+            <p style="font-size: 12px; opacity: 0.4; text-align: center; margin-bottom: 5px;">v1.3</p>
+            <p style="font-size: 14px; opacity: 0.6; text-align: center; margin-bottom: 20px;" id="subtitle">
+                Enter pairing code and playlist link.
             </p>
 
             <div class="form-group">
-                <label>Oynatma Listesi Adı</label>
-                <input type="text" id="playlist-name" placeholder="Örn: Benim Listem" value="Telefondan Eklendi">
+                <label id="lbl-name">Playlist Name</label>
+                <input type="text" id="playlist-name" placeholder="" value="">
             </div>
 
             <div class="form-group">
-                <label>Eşleştirme Kodu</label>
-                <input type="text" id="pairing-code" placeholder="6 Haneli Kod" maxlength="6">
+                <label id="lbl-code">Pairing Code</label>
+                <input type="text" id="pairing-code" placeholder="6 Digits" maxlength="6">
             </div>
 
             <div class="form-group">
-                <label>Playlist Tipi</label>
+                <label id="lbl-type">Playlist Type</label>
                 <select id="type">
                     <option value="xtream">Xtream API</option>
                     <option value="m3u">M3U Link</option>
@@ -120,25 +141,91 @@
             </div>
 
             <div id="xtream-fields">
-                <div class="form-group"><label>Sunucu Adresi</label><input type="text" id="host"
+                <div class="form-group"><label id="lbl-host">Server Address</label><input type="text" id="host"
                         placeholder="http://example.com:8080"></div>
-                <div class="form-group"><label>Kullanıcı Adı</label><input type="text" id="username"></div>
-                <div class="form-group"><label>Şifre</label><input type="password" id="password"></div>
+                <div class="form-group"><label id="lbl-user">Username</label><input type="text" id="username"></div>
+                <div class="form-group"><label id="lbl-pass">Password</label><input type="password" id="password"></div>
             </div>
 
             <div id="m3u-fields" style="display:none;">
-                <div class="form-group"><label>M3U URL</label><input type="text" id="url"></div>
+                <div class="form-group"><label id="lbl-url">M3U URL</label><input type="text" id="url"></div>
             </div>
 
-            <button id="btn-send">TV'ye Gönder</button>
+            <button id="btn-send">Send to TV</button>
         </div>
         <div id="success-msg" class="success">
-            <h2>Başarılı!</h2>
-            <p>Bilgiler TV'ye gönderildi. TV ekranından kontrol edebilirsiniz.</p>
+            <h2 id="success-title">Success!</h2>
+            <p id="success-desc">Data sent. Check your TV.</p>
         </div>
     </div>
 
     <script>
+        const translations = {
+            tr: {
+                title: 'Uzovski IPTV',
+                subtitle: 'TV\'deki eşleştirme kodunu girin ve bilgileri doldurun.',
+                playlist_name: 'Oynatma Listesi Adı',
+                pairing_code: 'Eşleştirme Kodu',
+                playlist_type: 'Giriş Tipi',
+                server: 'Sunucu Adresi (Host)',
+                user: 'Kullanıcı Adı',
+                pass: 'Şifre',
+                url: 'M3U Linki',
+                send: 'TV\'ye Gönder',
+                sending: 'Gönderiliyor...',
+                success_title: 'Başarılı!',
+                success_msg: 'Bilgiler TV\'ye gönderildi. TV ekranını kontrol edin.',
+                invalid_code: 'Lütfen TV\'deki 6 haneli kodu girin',
+                timeout: 'Bağlantı zaman aşımı. Lütfen interneti ve Firebase ayarlarını kontrol edin.',
+                placeholder_name: 'Örn: Benim Listem'
+            },
+            en: {
+                title: 'Uzovski IPTV',
+                subtitle: 'Enter the pairing code and fill in your playlist details.',
+                playlist_name: 'Playlist Name',
+                pairing_code: 'Pairing Code',
+                playlist_type: 'Entry Type',
+                server: 'Server Address (Host)',
+                user: 'Username',
+                pass: 'Password',
+                url: 'M3U URL',
+                send: 'Send to TV',
+                sending: 'Sending...',
+                success_title: 'Success!',
+                success_msg: 'Information sent to TV. Check your screen.',
+                invalid_code: 'Please enter the 6-digit code from TV',
+                timeout: 'Connection timeout. Please check your internet and Firebase rules.',
+                placeholder_name: 'Ex: My Playlist'
+            }
+        };
+
+        let currentLang = navigator.language.startsWith('tr') ? 'tr' : 'en';
+
+        function t(key) {
+            return translations[currentLang][key] || translations['en'][key];
+        }
+
+        function updateUI() {
+            document.getElementById('subtitle').textContent = t('subtitle');
+            document.getElementById('lbl-name').textContent = t('playlist_name');
+            document.getElementById('lbl-code').textContent = t('pairing_code');
+            document.getElementById('lbl-type').textContent = t('playlist_type');
+            document.getElementById('lbl-host').textContent = t('server');
+            document.getElementById('lbl-user').textContent = t('user');
+            document.getElementById('lbl-pass').textContent = t('pass');
+            document.getElementById('lbl-url').textContent = t('url');
+            document.getElementById('btn-send').textContent = t('send');
+            document.getElementById('success-title').textContent = t('success_title');
+            document.getElementById('success-desc').textContent = t('success_msg');
+            document.getElementById('playlist-name').placeholder = t('placeholder_name');
+
+            document.getElementById('lang-tr').classList.toggle('active', currentLang === 'tr');
+            document.getElementById('lang-en').classList.toggle('active', currentLang === 'en');
+        }
+
+        document.getElementById('lang-tr').onclick = () => { currentLang = 'tr'; updateUI(); };
+        document.getElementById('lang-en').onclick = () => { currentLang = 'en'; updateUI(); };
+
         const config = {
             apiKey: "AIzaSyB9s6zsYprMPZQTVjVQujx0XI4nuMDIHHM",
             authDomain: "uzovski-iptv-player.firebaseapp.com",
@@ -151,13 +238,14 @@
         firebase.initializeApp(config);
         const database = firebase.database();
 
+        updateUI();
+
         const typeSelect = document.getElementById('type');
         typeSelect.onchange = () => {
             document.getElementById('xtream-fields').style.display = typeSelect.value === 'xtream' ? 'block' : 'none';
             document.getElementById('m3u-fields').style.display = typeSelect.value === 'm3u' ? 'block' : 'none';
         };
 
-        // Auto-fill code from URL
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.has('code')) {
             document.getElementById('pairing-code').value = urlParams.get('code');
@@ -165,11 +253,11 @@
 
         document.getElementById('btn-send').onclick = async () => {
             const code = document.getElementById('pairing-code').value;
-            if (!code || code.length < 5) return alert('Geçerli bir kod girin');
+            if (!code || code.length < 5) return alert(t('invalid_code'));
 
             const btn = document.getElementById('btn-send');
             btn.disabled = true;
-            btn.textContent = 'Gönderiliyor...';
+            btn.textContent = t('sending');
 
             const playlist = {
                 type: typeSelect.value,
@@ -177,12 +265,11 @@
                 username: document.getElementById('username').value,
                 password: document.getElementById('password').value,
                 url: document.getElementById('url').value,
-                name: document.getElementById('playlist-name').value || 'Telefondan Eklendi'
+                name: document.getElementById('playlist-name').value || (currentLang === 'tr' ? 'Telefondan Eklendi' : 'Remote Added')
             };
 
-            // Timeout mechanism (10 seconds)
             const timeoutPromise = new Promise((_, reject) =>
-                setTimeout(() => reject(new Error('Bağlantı zaman aşımına uğradı. Lütfen Firebase kurallarınızı ve internetinizi kontrol edin.')), 10000)
+                setTimeout(() => reject(new Error(t('timeout'))), 10000)
             );
 
             try {
@@ -193,14 +280,12 @@
                 });
 
                 await Promise.race([dbPromise, timeoutPromise]);
-
                 document.getElementById('form-content').style.display = 'none';
                 document.getElementById('success-msg').style.display = 'block';
             } catch (e) {
-                console.error('Firebase Error:', e);
-                alert('Hata: ' + e.message + '\n\nİpucu: Firebase Console üzerinden "Rules" kısmının "true" olduğundan emin olun.');
+                alert('Hata: ' + e.message);
                 btn.disabled = false;
-                btn.textContent = 'TV\'ye Gönder';
+                btn.textContent = t('send');
             }
         };
     </script>
