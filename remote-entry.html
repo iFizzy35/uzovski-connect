@@ -174,16 +174,25 @@
                 name: 'Telefondan Eklendi'
             };
 
+            // Timeout mechanism (10 seconds)
+            const timeoutPromise = new Promise((_, reject) =>
+                setTimeout(() => reject(new Error('Bağlantı zaman aşımına uğradı. Lütfen Firebase kurallarınızı ve internetinizi kontrol edin.')), 10000)
+            );
+
             try {
-                await database.ref('sessions/' + code).set({
+                const dbPromise = database.ref('sessions/' + code).set({
                     status: 'completed',
                     playlist: playlist,
                     timestamp: Date.now()
                 });
+
+                await Promise.race([dbPromise, timeoutPromise]);
+
                 document.getElementById('form-content').style.display = 'none';
                 document.getElementById('success-msg').style.display = 'block';
             } catch (e) {
-                alert('Hata oluştu: ' + e.message);
+                console.error('Firebase Error:', e);
+                alert('Hata: ' + e.message + '\n\nİpucu: Firebase Console üzerinden "Rules" kısmının "true" olduğundan emin olun.');
                 btn.disabled = false;
                 btn.textContent = 'TV\'ye Gönder';
             }
