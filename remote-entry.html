@@ -96,9 +96,15 @@
     <div class="container">
         <h1>Uzovski IPTV</h1>
         <div id="form-content">
+            <p style="font-size: 12px; opacity: 0.4; text-align: center; margin-bottom: 5px;">Sürüm v1.2</p>
             <p style="font-size: 14px; opacity: 0.6; text-align: center; margin-bottom: 20px;">
                 TV'deki eşleştirme kodunu girin ve playlist linkini yapıştırın.
             </p>
+
+            <div class="form-group">
+                <label>Oynatma Listesi Adı</label>
+                <input type="text" id="playlist-name" placeholder="Örn: Benim Listem" value="Telefondan Eklendi">
+            </div>
 
             <div class="form-group">
                 <label>Eşleştirme Kodu</label>
@@ -171,7 +177,7 @@
                 username: document.getElementById('username').value,
                 password: document.getElementById('password').value,
                 url: document.getElementById('url').value,
-                name: 'Telefondan Eklendi'
+                name: document.getElementById('playlist-name').value || 'Telefondan Eklendi'
             };
 
             // Timeout mechanism (10 seconds)
