@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uzovski IPTV - Kanal Ekle</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <style>
+        :root {
+            --primary: #22c55e;
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--card);
+            padding: 30px;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-align: center;
+            color: var(--primary);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: white;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: var(--primary);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .success {
+            color: var(--primary);
+            text-align: center;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Uzovski IPTV</h1>
+        <div id="form-content">
+            <p style="font-size: 14px; opacity: 0.6; text-align: center; margin-bottom: 20px;">
+                TV'deki eşleştirme kodunu girin ve playlist linkini yapıştırın.
+            </p>
+
+            <div class="form-group">
+                <label>Eşleştirme Kodu</label>
+                <input type="text" id="pairing-code" placeholder="6 Haneli Kod" maxlength="6">
+            </div>
+
+            <div class="form-group">
+                <label>Playlist Tipi</label>
+                <select id="type">
+                    <option value="xtream">Xtream API</option>
+                    <option value="m3u">M3U Link</option>
+                </select>
+            </div>
+
+            <div id="xtream-fields">
+                <div class="form-group"><label>Sunucu Adresi</label><input type="text" id="host"
+                        placeholder="http://example.com:8080"></div>
+                <div class="form-group"><label>Kullanıcı Adı</label><input type="text" id="username"></div>
+                <div class="form-group"><label>Şifre</label><input type="password" id="password"></div>
+            </div>
+
+            <div id="m3u-fields" style="display:none;">
+                <div class="form-group"><label>M3U URL</label><input type="text" id="url"></div>
+            </div>
+
+            <button id="btn-send">TV'ye Gönder</button>
+        </div>
+        <div id="success-msg" class="success">
+            <h2>Başarılı!</h2>
+            <p>Bilgiler TV'ye gönderildi. TV ekranından kontrol edebilirsiniz.</p>
+        </div>
+    </div>
+
+    <script>
+        const config = {
+            apiKey: "AIzaSyB9s6zsYprMPZQTVjVQujx0XI4nuMDIHHM",
+            authDomain: "uzovski-iptv-player.firebaseapp.com",
+            databaseURL: "https://uzovski-iptv-player-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "uzovski-iptv-player",
+            storageBucket: "uzovski-iptv-player.firebasestorage.app",
+            messagingSenderId: "431683005928",
+            appId: "1:431683005928:web:b43dadeb5ce07ccca3c85d"
+        };
+        firebase.initializeApp(config);
+        const database = firebase.database();
+
+        const typeSelect = document.getElementById('type');
+        typeSelect.onchange = () => {
+            document.getElementById('xtream-fields').style.display = typeSelect.value === 'xtream' ? 'block' : 'none';
+            document.getElementById('m3u-fields').style.display = typeSelect.value === 'm3u' ? 'block' : 'none';
+        };
+
+        // Auto-fill code from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('code')) {
+            document.getElementById('pairing-code').value = urlParams.get('code');
+        }
+
+        document.getElementById('btn-send').onclick = async () => {
+            const code = document.getElementById('pairing-code').value;
+            if (!code || code.length < 5) return alert('Geçerli bir kod girin');
+
+            const btn = document.getElementById('btn-send');
+            btn.disabled = true;
+            btn.textContent = 'Gönderiliyor...';
+
+            const playlist = {
+                type: typeSelect.value,
+                host: document.getElementById('host').value,
+                username: document.getElementById('username').value,
+                password: document.getElementById('password').value,
+                url: document.getElementById('url').value,
+                name: 'Telefondan Eklendi'
+            };
+
+            try {
+                await database.ref('sessions/' + code).set({
+                    status: 'completed',
+                    playlist: playlist,
+                    timestamp: Date.now()
+                });
+                document.getElementById('form-content').style.display = 'none';
+                document.getElementById('success-msg').style.display = 'block';
+            } catch (e) {
+                alert('Hata oluştu: ' + e.message);
+                btn.disabled = false;
+                btn.textContent = 'TV\'ye Gönder';
+            }
+        };
+    </script>
+</body>
+
+</html>
